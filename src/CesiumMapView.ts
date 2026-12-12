@@ -152,6 +152,9 @@ export const CesiumMapView = defineComponent({
         mapViewStateInternal(state).setController(ctrl);
         controller.value = ctrl;
         context.controller = ctrl;
+        // A design change redraws what the camera overlays read from the design
+        // (its attribution), as a camera change does.
+        mapViewStateInternal(state).setMapDesignTypeChangeListener(() => { cameraTick.value++; });
         mapViewStateInternal(state).setCameraPositionChangeListener(() => { cameraTick.value++; });
         ctrl.setCameraMoveStartListener((camera: MapCameraPosition) => {
           mapViewStateInternal(state).updateCameraPosition(camera);
@@ -216,6 +219,7 @@ export const CesiumMapView = defineComponent({
 
     onBeforeUnmount(() => {
       destroyed = true;
+      mapViewStateInternal(state).setMapDesignTypeChangeListener(null);
       mapViewStateInternal(state).setCameraPositionChangeListener(null);
       mapViewStateInternal(state).setController(null);
       controller.value = null;
