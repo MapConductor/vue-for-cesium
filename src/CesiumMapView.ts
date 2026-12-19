@@ -43,7 +43,7 @@ import {
   type MarkerTilingOptions,
   type PolylineTilingOptions,
   type CircleTilingOptions,
-  type OverlayCollector,
+  MapViewBinder,
 } from '@mapconductor/js-sdk-core';
 import {
   CesiumProvider,
@@ -179,38 +179,17 @@ export const CesiumMapView = defineComponent({
           context.isLoaded = true;
           props.onMapLoaded?.(state);
         });
-        for (const overlay of scope.buildRegistry().getAll()) {
-          bridgeUnsubs.push(overlay.subscribe((data) => { overlay.render(data, ctrl).catch(console.error); }));
-        }
+        // The wiring every provider view shares (js-sdk-core MapViewBinder,
+        // android-sdk-core's MapViewBinder): overlay rendering, in-place updates, marker animations.
+        const binder = new MapViewBinder(scope);
+        binder.bindOverlays(ctrl, { onMarkerUpdated: () => cameraTick.value++ });
+        bridgeUnsubs.push(() => binder.unbindOverlays());
         bridgeUnsubs.push(scope.bubbleCollector.subscribe((entries) => {
           bubbleEntries.value = Array.from(entries.values());
         }));
-        ctrl.setMarkerAnimationOverlayHost(scope.markerAnimationStore.start);
-        bridgeUnsubs.push(() => ctrl.setMarkerAnimationOverlayHost(null));
         bridgeUnsubs.push(scope.markerAnimationStore.subscribe((entries) => {
           animationEntries.value = entries;
         }));
-        const capable = ctrl as unknown as Record<string, (state: never) => unknown>;
-        const setup = <S extends { id: string }>(
-          collector: OverlayCollector<S>,
-          hasMethod: string,
-          updateMethod: string,
-          onUpdated?: () => void,
-        ) => {
-          collector.setUpdateHandler((next) => {
-            if ((capable[hasMethod] as (value: S) => boolean)?.(next)) {
-              void (capable[updateMethod] as (value: S) => Promise<void>)?.(next);
-              onUpdated?.();
-            }
-          });
-          bridgeUnsubs.push(() => collector.setUpdateHandler(null));
-        };
-        setup(scope.markerCollector, 'hasMarker', 'updateMarker', () => { cameraTick.value++; });
-        setup(scope.circleCollector, 'hasCircle', 'updateCircle');
-        setup(scope.polylineCollector, 'hasPolyline', 'updatePolyline');
-        setup(scope.polygonCollector, 'hasPolygon', 'updatePolygon');
-        setup(scope.groundImageCollector, 'hasGroundImage', 'updateGroundImage');
-        setup(scope.rasterLayerCollector, 'hasRasterLayer', 'updateRasterLayer');
         context.isReady = true;
       }).catch((reason) => {
         if (!destroyed) props.onError?.(reason instanceof Error ? reason : new Error(String(reason)));
