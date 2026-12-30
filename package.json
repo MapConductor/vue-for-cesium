@@ -41,7 +41,7 @@
     "@mapconductor/js-for-cesium": "^0.6.0"
   },
   "devDependencies": {
-    "cesium": "^1.146.0",
+    "cesium": "^1.148.1",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
     "vue": "^3.5.47"
