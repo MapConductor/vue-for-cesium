@@ -31,6 +31,7 @@ import {
   usePolylineTilingOptions,
   useCircleTilingOptions,
   useMarkerRenderingSupport,
+  stackInfoBubbles,
 } from '@mapconductor/js-sdk-vue/internal';
 import {
   mapViewStateInternal,
@@ -261,7 +262,7 @@ export const CesiumMapView = defineComponent({
               ? h(
                   'div',
                   { style: { position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' } },
-                  bubbleEntries.value.map((entry) => {
+                  stackInfoBubbles(bubbleEntries.value, state.cameraPosition).map((entry) => {
                     const icon = entry.icon;
                     return h(
                       InfoBubbleOverlay,
